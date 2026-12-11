@@ -109,8 +109,8 @@ class Unomoon_Form_Field_Monthpicker extends Unomoon_Form_Abstract_Form_Field {
 			'jquery-ui-monthpicker',
 			sprintf(
 				'jQuery( function( $ ) { $( %s ).MonthPicker( %s ); } );',
-				wp_json_encode( 'input[name="' . $this->atts['name'] . '"]' ),
-				wp_json_encode( $js )
+				wp_json_encode( 'input[name="' . $this->atts['name'] . '"]', JSON_HEX_TAG | JSON_HEX_AMP ),
+				wp_json_encode( $js, JSON_HEX_TAG | JSON_HEX_AMP )
 			)
 		);
 
@@ -198,26 +198,5 @@ class Unomoon_Form_Field_Monthpicker extends Unomoon_Form_Abstract_Form_Field {
 			<label><input type="checkbox" name="show_error" value="false" <?php checked( 'false', $show_error ); ?> /> <?php esc_html_e( 'Don\'t display error.', 'unomoon-form' ); ?></label>
 		</p>
 		<?php
-	}
-
-	/**
-	 * Strip HTML tags from every string in the MonthPicker options.
-	 *
-	 * The options come from the shortcode's js attribute, which anyone who can edit
-	 * forms can set, including users without unfiltered_html. MonthPicker and jQuery UI
-	 * render some of them (button labels, month names) as HTML, so no option may carry markup.
-	 *
-	 * @param array $options MonthPicker options.
-	 * @return array
-	 */
-	protected function _strip_tags_deep( array $options ) {
-		foreach ( $options as $key => $value ) {
-			if ( is_array( $value ) ) {
-				$options[ $key ] = $this->_strip_tags_deep( $value );
-			} elseif ( is_string( $value ) ) {
-				$options[ $key ] = wp_strip_all_tags( $value );
-			}
-		}
-		return $options;
 	}
 }

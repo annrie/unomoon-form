@@ -250,7 +250,7 @@ class Unomoon_Form_Parser {
 			'comment_count',
 		);
 		if ( in_array( $meta_key, $allowed_properties, true ) ) {
-			return esc_html( (string) $post->$meta_key );
+			return self::_escape_for_page( $post->$meta_key );
 		}
 
 		// Private meta (leading underscore) is never exposed.
@@ -269,12 +269,27 @@ class Unomoon_Form_Parser {
 			return;
 		}
 
-		$post_meta = get_post_meta( $post->ID, $meta_key, true );
-		if ( ! is_scalar( $post_meta ) ) {
+		return self::_escape_for_page( get_post_meta( $post->ID, $meta_key, true ) );
+	}
+
+	/**
+	 * Escape a value that is embedded into the form content of the input and confirm pages.
+	 * The form content is parsed by do_shortcode() after the replacement,
+	 * so the value is escaped as HTML and shortcode brackets are neutralized.
+	 *
+	 * @param mixed $value Value.
+	 * @return string|null Null when the value is not scalar.
+	 */
+	protected static function _escape_for_page( $value ) {
+		if ( ! is_scalar( $value ) ) {
 			return;
 		}
 
-		return esc_html( (string) $post_meta );
+		return str_replace(
+			array( '[', ']' ),
+			array( '&#91;', '&#93;' ),
+			esc_html( (string) $value )
+		);
 	}
 
 	/**
@@ -322,18 +337,18 @@ class Unomoon_Form_Parser {
 		);
 
 		if ( ! empty( $user ) ) {
-			$content = str_replace(
-				$search,
-				array(
-					esc_html( (string) $user->get( 'ID' ) ),
-					esc_html( (string) $user->get( 'user_login' ) ),
-					esc_html( (string) $user->get( 'user_email' ) ),
-					esc_html( (string) $user->get( 'user_url' ) ),
-					esc_html( (string) $user->get( 'user_registered' ) ),
-					esc_html( (string) $user->get( 'display_name' ) ),
-				),
-				$content
+			$values = array(
+				(string) self::_escape_for_page( $user->get( 'ID' ) ),
+				(string) self::_escape_for_page( $user->get( 'user_login' ) ),
+				(string) self::_escape_for_page( $user->get( 'user_email' ) ),
+				(string) self::_escape_for_page( $user->get( 'user_url' ) ),
+				(string) self::_escape_for_page( $user->get( 'user_registered' ) ),
+				(string) self::_escape_for_page( $user->get( 'display_name' ) ),
 			);
+
+			// Post properties are replaced after this, so the values must not contain {name}.
+			$values  = str_replace( array( '{', '}' ), array( '&#123;', '&#125;' ), $values );
+			$content = str_replace( $search, $values, $content );
 		} else {
 			$content = str_replace( $search, '', $content );
 		}

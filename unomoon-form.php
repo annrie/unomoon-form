@@ -3,7 +3,7 @@
  * Plugin Name: Unomoon Form
  * Plugin URI: https://cielos.phantomoon.com/unomoon-form/
  * Description: Shortcode-based contact form with a confirmation screen. A maintained fork of MW WP Form, tracking its security fixes and verified on WordPress 7.
- * Version: 5.1.9.1
+ * Version: 5.2.0.1
  * Requires at least: 6.0
  * Requires PHP: 8.0
  * Author: annrie
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'UNOMOON_FORM_VERSION', '5.1.9.1' );
+define( 'UNOMOON_FORM_VERSION', '5.2.0.1' );
 define( 'UNOMOON_FORM_PLUGIN_FILE', __FILE__ );
 define( 'UNOMOON_FORM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'UNOMOON_FORM_PLUGIN_URL', untrailingslashit( plugin_dir_url( __FILE__ ) ) );
@@ -76,6 +76,9 @@ class Unomoon_Form {
 		add_action( 'after_setup_theme', array( $this, '_after_setup_theme' ), 11 );
 		add_action( 'init', array( $this, '_register_post_type' ) );
 		add_action( 'template_redirect', array( $this, '_do_empty_temp_dir' ) );
+		add_action( 'before_delete_post', array( 'Unomoon_Form_Functions', 'delete_contact_data_attachments' ) );
+
+		new Unomoon_Form_Upload_Field_Restriction_Controller();
 	}
 
 	/**
@@ -221,12 +224,19 @@ class Unomoon_Form {
 	 */
 	public static function _uninstall() {
 		$plugin_dir_path = UNOMOON_FORM_PLUGIN_DIR;
-		include_once( $plugin_dir_path . 'classes/models/class.admin.php' );
 		include_once( $plugin_dir_path . 'classes/models/class.file.php' );
 		include_once( $plugin_dir_path . 'classes/models/class.directory.php' );
 
-		$admin = new Unomoon_Form_Admin();
-		$forms = $admin->get_forms();
+		// 'any' does not include the trash.
+		$post_statuses = array_values( get_post_stati() );
+
+		$forms = get_posts(
+			array(
+				'post_type'      => Unomoon_Form_Config::NAME,
+				'post_status'    => $post_statuses,
+				'posts_per_page' => -1,
+			)
+		);
 
 		$data_post_ids = array();
 		foreach ( $forms as $form ) {
@@ -235,11 +245,13 @@ class Unomoon_Form {
 		}
 
 		foreach ( $data_post_ids as $data_post_id ) {
-			delete_option( Unomoon_Form_Config::NAME . '-chart-' . $data_post_id );
+			$data_post_type = Unomoon_Form_Functions::get_contact_data_post_type_from_form_id( $data_post_id );
+			delete_option( Unomoon_Form_Config::NAME . '-chart-' . $data_post_type );
 
 			$data_posts = get_posts(
 				array(
-					'post_type'      => Unomoon_Form_Functions::get_contact_data_post_type_from_form_id( $data_post_id ),
+					'post_type'      => $data_post_type,
+					'post_status'    => $post_statuses,
 					'posts_per_page' => -1,
 				)
 			);
@@ -248,6 +260,8 @@ class Unomoon_Form {
 			}
 
 			foreach ( $data_posts as $data_post ) {
+				// The before_delete_post hook is not registered while uninstalling.
+				Unomoon_Form_Functions::delete_contact_data_attachments( $data_post->ID );
 				wp_delete_post( $data_post->ID, true );
 			}
 		}

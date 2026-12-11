@@ -220,6 +220,33 @@ class Unomoon_Form_Functions {
 	}
 
 	/**
+	 * Delete attached files of the inquiry data.
+	 * Only attachments whose parent is the inquiry data are deleted.
+	 *
+	 * @param int $post_id Inquiry data post ID.
+	 * @return void
+	 */
+	public static function delete_contact_data_attachments( $post_id ) {
+		$post_type = get_post_type( $post_id );
+		if ( ! $post_type || ! self::is_contact_data_post_type( $post_type ) ) {
+			return;
+		}
+
+		$attachment_ids = get_children(
+			array(
+				'post_parent' => $post_id,
+				'post_type'   => 'attachment',
+				'post_status' => array_values( get_post_stati() ), // 'any' does not include the trash.
+				'fields'      => 'ids',
+			)
+		);
+
+		foreach ( $attachment_ids as $attachment_id ) {
+			wp_delete_attachment( $attachment_id, true );
+		}
+	}
+
+	/**
 	 * Return true when correct file type.
 	 *
 	 * @param string $filepath Uploaded file path.
@@ -570,5 +597,42 @@ class Unomoon_Form_Functions {
 			esc_html( $attribute_name ),
 			esc_attr( $attribute_value )
 		);
+	}
+
+	/**
+	 * Replace square brackets with character references so that they are displayed as text.
+	 * do_shortcode() turns &#91; and &#93; back into brackets, so they are also replaced.
+	 * Since WordPress 7.2, wp_kses() outputs these forms instead of the zero-padded ones.
+	 *
+	 * @param string $string String.
+	 * @return string
+	 */
+	public static function escape_brackets( $string ) {
+		return str_replace(
+			array( '[', ']', '&#91;', '&#93;' ),
+			array( '&#091;', '&#093;', '&#091;', '&#093;' ),
+			$string
+		);
+	}
+
+	/**
+	 * Replace square brackets in HTML with character references so that they are displayed as text.
+	 * The contents of script and style elements are not changed.
+	 *
+	 * @param string $html HTML.
+	 * @return string
+	 */
+	public static function escape_brackets_in_html( $html ) {
+		$chunks = preg_split( '@(<script\b.*?</script\s*>|<style\b.*?</style\s*>)@is', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( false === $chunks ) {
+			return self::escape_brackets( $html );
+		}
+
+		foreach ( $chunks as $i => $chunk ) {
+			if ( 0 === $i % 2 ) {
+				$chunks[ $i ] = self::escape_brackets( $chunk );
+			}
+		}
+		return implode( '', $chunks );
 	}
 }
