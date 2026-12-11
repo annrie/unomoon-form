@@ -206,7 +206,7 @@ Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is 
 == Upgrade Notice ==
 
 = 5.2.0.1 =
-Security release. Attached files are now deleted when inquiry data is permanently deleted. File and image fields can no longer be added to forms; saved ones keep working. 問い合わせデータを完全に削除すると、添付ファイルも消えるようになりました。ファイル欄と画像欄は新しく追加できません（保存済みのものは動きます）。
+Security release. Permanently deleting inquiry data now also deletes its attached files. File and image fields can no longer be added. 問い合わせデータを完全に削除すると添付も消えます。ファイル欄と画像欄は追加できません。
 
 = 5.1.9.1 =
 Security: the CSV export now prefixes `'` to values starting with `=`, `+`, `-`, `@`, a tab or a line break (CSV injection), including `-1` and `+81-...` phone numbers. Ported from upstream 5.1.9. Also tested on WordPress 7.2; the month picker now works with jQuery 4.
