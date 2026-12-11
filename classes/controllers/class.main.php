@@ -377,40 +377,18 @@ class Unomoon_Form_Main_Controller {
 		$form_id = Unomoon_Form_Functions::get_form_id_from_form_key( $this->Data->get_form_key() );
 		$post    = get_post( $form_id );
 		setup_postdata( $post );
-		$content = apply_filters( 'unomoonform_post_content_raw_' . $this->Data->get_form_key(), get_the_content(), $this->Data );
+		// get_the_content() may change the content. Only the upload fields in the saved content are accepted.
+		$content = Unomoon_Form_Upload_Field_Restriction_Controller::filter_content(
+			get_the_content(),
+			(string) get_post_field( 'post_content', $form_id, 'raw' )
+		);
+		$content = apply_filters( 'unomoonform_post_content_raw_' . $this->Data->get_form_key(), $content, $this->Data );
 		// $content = $this->_wpautop( $content );
 		$content = apply_filters( 'unomoonform_post_content_' . $this->Data->get_form_key(), $content, $this->Data );
 		wp_reset_postdata();
 
 		// ファイルアップロード可能な name を制限する
-		$permitted_file_keys = array();
-		preg_match_all(
-			'|\[unomoonform_image [^\]]*?\]|ms',
-			$content,
-			$image_matches
-		);
-		foreach ( $image_matches as $image_shortcodes ) {
-			foreach ( $image_shortcodes as $image_shortcode ) {
-				preg_match( '/name="([^"]+?)"/', $image_shortcode, $match );
-				if ( $match ) {
-					$permitted_file_keys[ $match[1] ] = $match[1];
-				}
-			}
-		}
-
-		preg_match_all(
-			'|\[unomoonform_file [^\]]*?\]|ms',
-			$content,
-			$file_matches
-		);
-		foreach ( $file_matches as $file_shortcodes ) {
-			foreach ( $file_shortcodes as $file_shortcode ) {
-				preg_match( '/name="([^"]+?)"/', $file_shortcode, $match );
-				if ( $match ) {
-					$permitted_file_keys[ $match[1] ] = $match[1];
-				}
-			}
-		}
+		$permitted_file_keys = Unomoon_Form_Upload_Field_Restriction_Controller::get_field_names( $content );
 
 		foreach ( $upload_files as $key => $file ) {
 			if ( $this->Validation->is_valid_field( $key ) && in_array( $key, $permitted_file_keys, true ) ) {

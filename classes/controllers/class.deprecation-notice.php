@@ -13,14 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Unomoon_Form_Deprecation_Notice_Controller
  *
  * Displays a deprecation notice across every admin page when forms that use
- * shortcodes scheduled for removal exist. Split out from the form edit
- * controller so that the notice appears even when administrators are not
- * currently editing a form.
+ * shortcodes that can no longer be added (since 5.2) exist. Split out from
+ * the form edit controller so that the notice appears even when
+ * administrators are not currently editing a form.
  */
 class Unomoon_Form_Deprecation_Notice_Controller {
 
 	/**
-	 * Cache key for the list of forms using shortcodes scheduled for removal.
+	 * Cache key for the list of forms using shortcodes that can no longer be added.
 	 */
 	const CACHE_KEY = 'unomoonform_deprecated_shortcodes_forms';
 
@@ -37,7 +37,7 @@ class Unomoon_Form_Deprecation_Notice_Controller {
 
 	/**
 	 * Display an admin notice listing all forms that use shortcodes
-	 * scheduled for removal in a future release.
+	 * that can no longer be added.
 	 */
 	public function _notice() {
 		if ( ! current_user_can( Unomoon_Form_Config::CAPABILITY ) ) {
@@ -70,13 +70,12 @@ class Unomoon_Form_Deprecation_Notice_Controller {
 		?>
 		<div class="notice notice-warning">
 			<p>
-				<strong><?php esc_html_e( 'Unomoon Form: Notice of feature removal', 'unomoon-form' ); ?></strong><br>
+				<strong><?php esc_html_e( 'Unomoon Form: Notice of restricted form tags', 'unomoon-form' ); ?></strong><br>
 				<?php
 				printf(
-					/* translators: 1: Version number, 2: Planned year of removal. */
-					esc_html__( 'The [unomoonform_file] and [unomoonform_image] shortcodes will be removed in version %1$s (planned for release within %2$s).', 'unomoon-form' ),
-					'5.2',
-					'2026'
+					/* translators: %s: Version number. */
+					esc_html__( 'Since version %s, the [unomoonform_file] and [unomoonform_image] shortcodes can no longer be added or changed. Existing ones continue to work.', 'unomoon-form' ),
+					'5.2'
 				);
 				?>
 			</p>
@@ -89,8 +88,8 @@ class Unomoon_Form_Deprecation_Notice_Controller {
 	}
 
 	/**
-	 * Return unomoon-form posts whose content contains shortcodes scheduled
-	 * for removal.
+	 * Return unomoon-form posts whose content contains shortcodes that can
+	 * no longer be added.
 	 *
 	 * @return array<object{ID:int,post_title:string}>
 	 */

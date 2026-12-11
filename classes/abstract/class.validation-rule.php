@@ -31,7 +31,7 @@ abstract class Unomoon_Form_Abstract_Validation_Rule {
 	 *
 	 * @param Unomoon_Form_Data $Data Unomoon_Form_Data object.
 	 */
-	public function __construct( Unomoon_Form_Data $Data = null ) {
+	public function __construct( ?Unomoon_Form_Data $Data = null ) {
 		if ( ! $this->get_name() ) {
 			exit( 'Unomoon_Form_Abstract_Validation_Rule::$name must override.' );
 		}
