@@ -60,12 +60,20 @@ class Unomoon_Form_Field_Checkbox extends Unomoon_Form_Abstract_Form_Field {
 	 * @return string
 	 */
 	protected function input_page() {
-		$value = $this->Data->get_raw( $this->atts['name'] );
+		$separator = ( $this->atts['separator'] ) ? $this->atts['separator'] : $this->defaults['separator'];
+		$value     = $this->Data->get_raw( $this->atts['name'] );
 		if ( is_null( $value ) ) {
 			$value = $this->atts['value'];
+			// Split before normalizing, because a choice can contain the separator as an entity (e.g. "&#44;").
+			if ( is_string( $value ) && '' !== $value ) {
+				$value = explode( $separator, $value );
+			}
+			if ( is_array( $value ) ) {
+				$value = array_map( array( $this, '_normalize_choice' ), $value );
+			}
 		}
+		$separator = $this->_normalize_choice( $separator );
 		$children  = $this->get_children( $this->atts['children'] );
-		$separator = ( $this->atts['separator'] ) ? $this->atts['separator'] : $this->defaults['separator'];
 
 		$_ret = $this->Form->checkbox(
 			$this->atts['name'],
