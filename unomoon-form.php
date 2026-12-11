@@ -3,7 +3,7 @@
  * Plugin Name: Unomoon Form
  * Plugin URI: https://cielos.phantomoon.com/unomoon-form/
  * Description: Shortcode-based contact form with a confirmation screen. A maintained fork of MW WP Form, tracking its security fixes and verified on WordPress 7.
- * Version: 5.2.0.2
+ * Version: 5.2.0.3
  * Requires at least: 6.0
  * Requires PHP: 8.0
  * Author: annrie
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'UNOMOON_FORM_VERSION', '5.2.0.2' );
+define( 'UNOMOON_FORM_VERSION', '5.2.0.3' );
 define( 'UNOMOON_FORM_PLUGIN_FILE', __FILE__ );
 define( 'UNOMOON_FORM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'UNOMOON_FORM_PLUGIN_URL', untrailingslashit( plugin_dir_url( __FILE__ ) ) );
@@ -223,6 +223,8 @@ class Unomoon_Form {
 	 * Uninstall processes.
 	 */
 	public static function _uninstall() {
+		global $wpdb;
+
 		$plugin_dir_path = UNOMOON_FORM_PLUGIN_DIR;
 		include_once( $plugin_dir_path . 'classes/models/class.file.php' );
 		include_once( $plugin_dir_path . 'classes/models/class.directory.php' );
@@ -238,15 +240,30 @@ class Unomoon_Form {
 			)
 		);
 
-		$data_post_ids = array();
 		foreach ( $forms as $form ) {
-			$data_post_ids[] = $form->ID;
 			wp_delete_post( $form->ID, true );
 		}
 
-		foreach ( $data_post_ids as $data_post_id ) {
-			$data_post_type = Unomoon_Form_Functions::get_contact_data_post_type_from_form_id( $data_post_id );
-			delete_option( Unomoon_Form_Config::NAME . '-chart-' . $data_post_type );
+		// Inquiry data and chart settings remain when a form is permanently deleted, so they are not looked up from the forms.
+		$chart_prefix = Unomoon_Form_Config::NAME . '-chart-';
+		$chart_names  = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Looks up options by prefix once, on uninstall.
+			$wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $chart_prefix ) . '%' )
+		);
+		foreach ( $chart_names as $chart_name ) {
+			if ( Unomoon_Form_Functions::is_contact_data_post_type( substr( $chart_name, strlen( $chart_prefix ) ) ) ) {
+				delete_option( $chart_name );
+			}
+		}
+
+		$post_types = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Looks up post types by prefix once, on uninstall.
+			$wpdb->prepare( "SELECT DISTINCT post_type FROM {$wpdb->posts} WHERE post_type LIKE %s", $wpdb->esc_like( Unomoon_Form_Config::DBDATA ) . '%' )
+		);
+
+		foreach ( $post_types as $data_post_type ) {
+			// Only "prefix + form ID" is inquiry data of this plugin.
+			if ( ! Unomoon_Form_Functions::is_contact_data_post_type( $data_post_type ) ) {
+				continue;
+			}
 
 			$data_posts = get_posts(
 				array(

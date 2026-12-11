@@ -247,6 +247,7 @@ abstract class Unomoon_Form_Abstract_Form_Field {
 	/**
 	 * Return array for children of select, checkbox and radio.
 	 * If including ":", Split and use the before as the name and the after as the label.
+	 * The names and labels are plain text: escape them when they are output.
 	 *
 	 * @param string|array $_children Children.
 	 * @return array
@@ -282,7 +283,40 @@ abstract class Unomoon_Form_Abstract_Form_Field {
 			$children = apply_filters( 'unomoonform_choices_' . $this->form_key, $children, $this->atts );
 		}
 
-		return $children;
+		if ( ! is_array( $children ) ) {
+			return $children;
+		}
+
+		$normalized_children = array();
+		foreach ( $children as $key => $label ) {
+			$normalized_children[ $this->_normalize_choice( (string) $key ) ] = $this->_normalize_choice( $label );
+		}
+
+		return $normalized_children;
+	}
+
+	/**
+	 * Return the text as the browser shows it and sends it back.
+	 * Attributes of form shortcodes can contain HTML entities (e.g. "&amp;"), but posted values never do,
+	 * so the choices are compared with posted values in this form.
+	 * esc_attr() and esc_html() leave existing entities as they are, so this repeats until none are left.
+	 * convert_invalid_entities() is for references such as "&#150;", which browsers read as Windows-1252.
+	 * The returned value is not escaped.
+	 *
+	 * @param mixed $value Choice, default value or separator.
+	 * @return mixed
+	 */
+	protected function _normalize_choice( $value ) {
+		if ( ! is_string( $value ) ) {
+			return $value;
+		}
+
+		do {
+			$previous = $value;
+			$value    = html_entity_decode( convert_invalid_entities( esc_attr( $value ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		} while ( $value !== $previous );
+
+		return $value;
 	}
 
 	/**
