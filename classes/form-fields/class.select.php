@@ -60,7 +60,7 @@ class Unomoon_Form_Field_Select extends Unomoon_Form_Abstract_Form_Field {
 	protected function input_page() {
 		$value = $this->Data->get_raw( $this->atts['name'] );
 		if ( is_null( $value ) ) {
-			$value = $this->atts['value'];
+			$value = $this->_normalize_choice( $this->atts['value'] );
 		}
 		$children = $this->get_children( $this->atts['children'] );
 

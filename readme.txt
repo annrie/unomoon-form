@@ -4,7 +4,7 @@ Tags: contact form, form, confirm, mail, shortcode
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 5.2.0.2
+Stable tag: 5.2.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -136,6 +136,16 @@ Please use GitHub Issues: https://github.com/annrie/unomoon-form/issues
 
 Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is the first fork release that has caught up with upstream 5.1.6; a fix of our own on top of it would be 5.1.6.2, and catching up with upstream 5.1.7 would be 5.1.7.1. Releases before this plugin was submitted to the directory were published on GitHub only, and used a `-uno.N` suffix (5.1.6-uno.1). The suffix was dropped because stable tags here may contain only numbers and periods.
 
+= 5.2.0.3 =
+* Fixed radio buttons, checkboxes and select boxes whose choices contain `&`. The choice was blank on the confirmation screen, and it was no longer selected after going back. Choices filled from a custom field had the same problem with characters such as `<` and `[`.
+* Fixed choices written as "key:value": when a choice filled from a custom field contained `"`, the key was sent by e-mail instead of the value.
+* Uninstalling the plugin now also deletes the inquiry data, attached files and chart settings of forms that had already been permanently deleted. Updating or deactivating the plugin does not delete anything.
+* For developers: the choices passed to the field templates (`radio.php`, `checkbox.php`, `select.php`) are now plain text instead of HTML-encoded text. If your theme overrides these templates, escape the choices when you output them, as the bundled templates do.
+* ラジオボタン、チェックボックス、セレクトボックスの選択肢に `&` があると、確認画面でその選択肢が空になり、「戻る」を押すと選択も外れる不具合を直しました。カスタムフィールドから差し込んだ選択肢では、`<` や `[` などの文字でも起きていました。
+* 「キー:値」の形で書いた選択肢で、カスタムフィールドから差し込んだものに `"` があると、値ではなくキーがメールに載る不具合を直しました。
+* プラグインをアンインストールすると、先に完全に削除していたフォームの問い合わせデータ、添付ファイル、グラフの設定も削除するようにしました。更新や停止では何も削除しません。
+* 開発者の方へ: 項目のテンプレート（`radio.php`・`checkbox.php`・`select.php`）に渡す選択肢を、HTML 用に変換した文字から、変換していない文字に変えました。テーマでこのテンプレートを上書きしている場合は、同梱のテンプレートと同じように、出力するときにエスケープしてください。
+
 = 5.2.0.2 =
 * Fixed forms that could not move on from the input screen when a page cache plugin such as WP Super Cache had stored the page. Pages that display a form are no longer stored by cache plugins that support the `DONOTCACHEPAGE` constant. Please clear the page cache once after updating.
 * If a form is displayed on every page, such as in a sidebar or footer, no page is stored.
@@ -218,6 +228,9 @@ Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is 
 * Migrated identifiers, post types, shortcode prefixes, hooks, assets and admin labels to the `uno-wp-form` / `unoform_*` namespace (renamed again to `unomoon-form` / `unomoonform_*` in 5.1.6.2).
 
 == Upgrade Notice ==
+
+= 5.2.0.3 =
+Fixes choices with `&` that were blank on the confirmation screen. Uninstalling now also deletes inquiry data of already deleted forms. `&` を含む選択肢が確認画面で空になる不具合を直しました。アンインストールすると、削除済みのフォームの問い合わせデータも消えます。
 
 = 5.2.0.2 =
 Fixes forms that could not be submitted when a page cache plugin had stored the page. Clear the page cache once after updating. キャッシュされたページのフォームが送信できない不具合を直しました。更新後にページキャッシュを一度消してください。
