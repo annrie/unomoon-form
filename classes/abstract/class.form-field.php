@@ -389,4 +389,25 @@ abstract class Unomoon_Form_Abstract_Form_Field {
 			return '';
 		}
 	}
+
+	/**
+	 * Remove HTML tags from all string options of a jQuery UI widget.
+	 *
+	 * The options come from the shortcode's js attribute, which anyone who can edit
+	 * forms can set, including users without unfiltered_html. The date picker and month picker
+	 * render some of them (button labels, month names) as HTML, so no option may carry markup.
+	 *
+	 * @param array $options Widget options.
+	 * @return array
+	 */
+	protected function _strip_tags_deep( array $options ) {
+		foreach ( $options as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$options[ $key ] = $this->_strip_tags_deep( $value );
+			} elseif ( is_string( $value ) ) {
+				$options[ $key ] = wp_strip_all_tags( $value );
+			}
+		}
+		return $options;
+	}
 }

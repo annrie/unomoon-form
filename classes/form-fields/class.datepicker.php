@@ -65,6 +65,7 @@ class Unomoon_Form_Field_Datepicker extends Unomoon_Form_Abstract_Form_Field {
 		$Json_Parser      = new Unomoon_Form_Json_Parser( $this->atts['js'] );
 		$this->atts['js'] = $Json_Parser->create_json();
 		$js               = json_decode( $this->atts['js'], true );
+		$js               = is_array( $js ) ? $this->_strip_tags_deep( $js ) : array();
 
 		// jsの指定がないときはデフォルトで年付き変更機能追加
 		if ( empty( $js ) ) {
@@ -98,8 +99,8 @@ class Unomoon_Form_Field_Datepicker extends Unomoon_Form_Abstract_Form_Field {
 			'jquery-ui-datepicker',
 			sprintf(
 				'jQuery( function( $ ) { $( %s ).datepicker( %s ); } );',
-				wp_json_encode( 'input[name="' . $this->atts['name'] . '"]' ),
-				wp_json_encode( $js )
+				wp_json_encode( 'input[name="' . $this->atts['name'] . '"]', JSON_HEX_TAG | JSON_HEX_AMP ),
+				wp_json_encode( $js, JSON_HEX_TAG | JSON_HEX_AMP )
 			)
 		);
 

@@ -4,7 +4,7 @@ Tags: contact form, form, confirm, mail, shortcode
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 5.1.9.1
+Stable tag: 5.2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -128,6 +128,28 @@ Please use GitHub Issues: https://github.com/annrie/unomoon-form/issues
 
 Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is the first fork release that has caught up with upstream 5.1.6; a fix of our own on top of it would be 5.1.6.2, and catching up with upstream 5.1.7 would be 5.1.7.1. Releases before this plugin was submitted to the directory were published on GitHub only, and used a `-uno.N` suffix (5.1.6-uno.1). The suffix was dropped because stable tags here may contain only numbers and periods.
 
+= 5.2.0.1 =
+* Security: Tightened output processing on the input, confirmation and complete screens. Square brackets in submitted values, and in values substituted from posts and users (`{post_title}`, `{display_name}`, post meta), are now always displayed as text. Ported from upstream 5.1.10 and 5.2.0.
+* Shortcodes written in the complete message are displayed as text.
+* Security: Options of the date picker and month picker are output as JSON with HTML tags and ampersands escaped. HTML tags are now removed from the options of the date picker, as they already were for the month picker.
+* Security: Files are accepted only for the upload fields that the form actually displays.
+* Behavior change: files attached to inquiry data are now deleted when the inquiry data is permanently deleted, including emptying the trash and uninstalling the plugin. Moving inquiry data to the trash does not delete them. Ported from upstream 5.2.0.
+* Behavior change: uninstalling the plugin now also deletes forms and inquiry data that are in the trash, and forms saved as drafts together with their inquiry data.
+* Behavior change: the `[unomoonform_file]` and `[unomoonform_image]` form tags can no longer be added to or changed in forms, and are no longer in the form tag generator. Those already saved in a form continue to work. Others are removed when the form is saved, leaving the text around them, and a notice lists what was removed from each form. Importing or duplicating a form counts as adding. Ported from upstream 5.2.0.
+* Updated the admin notice for forms that use these two tags. It used to announce their removal in 5.2.
+* Fixed a PHP 8.4 deprecation notice for an implicitly nullable parameter in the validation rule base class.
+* The month picker hardening in upstream 5.1.10 has been in this fork since 5.1.9.1, so no change was needed.
+* セキュリティ: 入力・確認・完了画面の出力処理を強化しました。送信された値と、投稿やユーザーの情報から差し込んだ値（`{post_title}`・`{display_name}`・カスタムフィールド）に含まれる角かっこは、常に文字として表示します。上流 5.1.10 と 5.2.0 の修正の移植です。
+* 完了メッセージに書いたショートコードは、文字として表示します。
+* セキュリティ: 日付選択と月選択の設定を、HTML のタグと `&` をエスケープした JSON で出力するようにしました。日付選択の設定からは、月選択と同じように HTML のタグを取り除きます。
+* セキュリティ: ファイルは、フォームに実際に表示しているアップロード欄の分だけを受け付けるようにしました。
+* 動作の変更: 問い合わせデータを完全に削除すると、添付ファイルも削除するようにしました。ゴミ箱を空にしたときと、プラグインをアンインストールしたときも同じです。ゴミ箱に移しただけでは消えません。上流 5.2.0 の変更の移植です。
+* 動作の変更: プラグインをアンインストールすると、ゴミ箱にあるフォームと問い合わせデータ、下書きのフォームとその問い合わせデータも削除するようにしました。
+* 動作の変更: `[unomoonform_file]` と `[unomoonform_image]` を、フォームに追加したり変更したりできなくしました。タグジェネレータにも出ません。保存済みのものは、今までどおり動きます。新しく書いたものはフォームの保存時に取り除き（まわりの文章は残ります）、どのフォームから何を取り除いたかを管理画面に表示します。フォームのインポートや複製も、追加として扱います。上流 5.2.0 の変更の移植です。
+* この 2 つのタグを使っているフォームへの告知を、「5.2 で削除予定」から実際の動作に合わせて書き換えました。
+* 検証ルールの基底クラスで出ていた、PHP 8.4 の非推奨の警告を直しました。
+* 上流 5.1.10 の月選択の強化は、このフォークでは 5.1.9.1 で入れてあるため、変更はありません。
+
 = 5.1.9.1 =
 * Security: The inquiry data CSV export now prefixes a single quote to values that start with `=`, `+`, `-`, `@`, a tab or a line break. Spreadsheet apps such as Excel treat these as formulas, so a visitor could make a submitted value run as a formula when the CSV was opened (CSV injection). These values now show the leading quote in the file, including negative numbers such as `-1` and international phone numbers such as `+81-90-0000-0000`. If another system imports the CSV, check how it handles the quote. Ported from upstream 5.1.9.
 * Upstream 5.1.9 also hardened the session cookie check. This fork has validated the cookie format and used a prefixed transient key since 5.1.6.2, so no change was needed.
@@ -182,6 +204,9 @@ Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is 
 * Migrated identifiers, post types, shortcode prefixes, hooks, assets and admin labels to the `uno-wp-form` / `unoform_*` namespace (renamed again to `unomoon-form` / `unomoonform_*` in 5.1.6.2).
 
 == Upgrade Notice ==
+
+= 5.2.0.1 =
+Security release. Attached files are now deleted when inquiry data is permanently deleted. File and image fields can no longer be added to forms; saved ones keep working. 問い合わせデータを完全に削除すると、添付ファイルも消えるようになりました。ファイル欄と画像欄は新しく追加できません（保存済みのものは動きます）。
 
 = 5.1.9.1 =
 Security: the CSV export now prefixes `'` to values starting with `=`, `+`, `-`, `@`, a tab or a line break (CSV injection), including `-1` and `+81-...` phone numbers. Ported from upstream 5.1.9. Also tested on WordPress 7.2; the month picker now works with jQuery 4.
