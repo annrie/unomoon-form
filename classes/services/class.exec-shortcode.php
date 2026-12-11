@@ -60,6 +60,9 @@ class Unomoon_Form_Exec_Shortcode {
 	 * @return string
 	 */
 	public function initialize( $attributes ) {
+		// Before the early return, so that a page is not stored without its form while the form is not published.
+		$this->_disable_page_cache();
+
 		$this->form_id = $this->_get_form_id_by_unomoonform_formkey( $attributes );
 		if ( ! $this->form_id ) {
 			return;
@@ -134,6 +137,17 @@ class Unomoon_Form_Exec_Shortcode {
 		}
 
 		return do_shortcode( $content );
+	}
+
+	/**
+	 * Tell page cache plugins not to store the page being generated.
+	 * The page contains a token and input values that differ for each visitor, so a stored copy can not be submitted.
+	 * This runs where the form is rendered, so that forms placed in widgets and templates are covered too.
+	 */
+	protected function _disable_page_cache() {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- A constant shared by page cache plugins.
+		}
 	}
 
 	/**
