@@ -4,7 +4,7 @@ Tags: contact form, form, confirm, mail, shortcode
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 5.2.0.1
+Stable tag: 5.2.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,6 +112,14 @@ Keys starting with an underscore and inquiry data are never shown. Without the s
 
 URL 引数を有効にしたフォームで、`?post_id=` で指定した投稿のカスタムフィールドを差し込むには、上のフィルターでキーを許可してください（5.1.8.2 から既定では差し込みません）。
 
+= Can I use this with a page cache plugin? =
+
+Yes. Since 5.2.0.2, pages that display a form tell page cache plugins not to store them, using the `DONOTCACHEPAGE` constant. A form on a stored page can not move on to the confirmation screen. If your cache does not support the constant (for example a server or CDN cache), exclude the pages with a form in its settings.
+
+If a form is displayed on every page, such as in a sidebar or footer, no page is stored.
+
+はい。5.2.0.2 から、フォームを表示するページは、ページキャッシュのプラグインに `DONOTCACHEPAGE` 定数で「保存しない」と伝えます。保存されたページのフォームは、確認画面へ進めないためです。この定数に対応していないキャッシュ（サーバーや CDN のキャッシュなど）を使っている場合は、その設定でフォームのページを除外してください。サイドバーやフッターなど、すべてのページにフォームを表示していると、どのページも保存されなくなります。
+
 = Where should I report issues? =
 
 Please use GitHub Issues: https://github.com/annrie/unomoon-form/issues
@@ -127,6 +135,12 @@ Please use GitHub Issues: https://github.com/annrie/unomoon-form/issues
 == Changelog ==
 
 Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is the first fork release that has caught up with upstream 5.1.6; a fix of our own on top of it would be 5.1.6.2, and catching up with upstream 5.1.7 would be 5.1.7.1. Releases before this plugin was submitted to the directory were published on GitHub only, and used a `-uno.N` suffix (5.1.6-uno.1). The suffix was dropped because stable tags here may contain only numbers and periods.
+
+= 5.2.0.2 =
+* Fixed forms that could not move on from the input screen when a page cache plugin such as WP Super Cache had stored the page. Pages that display a form are no longer stored by cache plugins that support the `DONOTCACHEPAGE` constant. Please clear the page cache once after updating.
+* If a form is displayed on every page, such as in a sidebar or footer, no page is stored.
+* WP Super Cache などのページキャッシュのプラグインがフォームのページを保存していると、入力画面から先へ進めなくなる不具合を直しました。`DONOTCACHEPAGE` 定数に対応したキャッシュのプラグインは、フォームを表示するページを保存しなくなります。更新したあとに、ページキャッシュを一度消してください。
+* サイドバーやフッターなど、すべてのページにフォームを表示していると、どのページも保存されなくなります。
 
 = 5.2.0.1 =
 * Security: Tightened output processing on the input, confirmation and complete screens. Square brackets in submitted values, and in values substituted from posts and users (`{post_title}`, `{display_name}`, post meta), are now always displayed as text. Ported from upstream 5.1.10 and 5.2.0.
@@ -204,6 +218,9 @@ Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is 
 * Migrated identifiers, post types, shortcode prefixes, hooks, assets and admin labels to the `uno-wp-form` / `unoform_*` namespace (renamed again to `unomoon-form` / `unomoonform_*` in 5.1.6.2).
 
 == Upgrade Notice ==
+
+= 5.2.0.2 =
+Fixes forms that could not be submitted when a page cache plugin had stored the page. Clear the page cache once after updating. キャッシュされたページのフォームが送信できない不具合を直しました。更新後にページキャッシュを一度消してください。
 
 = 5.2.0.1 =
 Security release. Permanently deleting inquiry data now also deletes its attached files. File and image fields can no longer be added. 問い合わせデータを完全に削除すると添付も消えます。ファイル欄と画像欄は追加できません。
