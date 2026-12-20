@@ -15,6 +15,7 @@
 # 環境変数:
 #   GH_TOKEN      gh が使うトークン(Actions では GITHUB_TOKEN)
 #   REPO          Issue を立てるリポジトリ(既定 annrie/unomoon-form)
+#   ASSIGNEE      Issue の担当者(既定 annrie)。担当になると、Watch の設定に関係なく通知の対象になる
 #   STABLE_TAG    Stable tag を readme.txt から読まずに指定する(試験用)
 #   DRY_RUN=1     Issue もラベルも作らずに、立てる内容を表示するだけにする
 set -euo pipefail
@@ -22,6 +23,7 @@ set -euo pipefail
 UPSTREAM_REPO="web-soudan/mw-wp-form"
 UPSTREAM_SLUG="mw-wp-form"
 REPO="${REPO:-annrie/unomoon-form}"
+ASSIGNEE="${ASSIGNEE:-annrie}"
 DRY_RUN="${DRY_RUN:-0}"
 LABEL="upstream-check"
 VERSION_RE='^[0-9]+(\.[0-9]+)*$'
@@ -165,7 +167,7 @@ EOF
 )
 
 if [ "${DRY_RUN}" = "1" ]; then
-	echo "[dry-run] 次の Issue を立てます: ${TITLE}"
+	echo "[dry-run] 次の Issue を立てます: ${TITLE}(担当: ${ASSIGNEE})"
 	echo "${BODY}"
 	exit 0
 fi
@@ -173,3 +175,12 @@ fi
 URL=$(gh issue create --repo "${REPO}" --title "${TITLE}" --label "${LABEL}" --body "${BODY}")
 echo "Issue を立てました: ${URL}"
 echo "::notice::${TITLE} ${URL}"
+
+# 権限の無い担当者を指定しても API は成功を返すので、応答に入っているかまで確かめる。
+# 付けられなければジョブを失敗させる(Issue は残る。定期実行の失敗はメールで届くので、気づける)
+ASSIGNED=$(gh api -X POST "repos/${REPO}/issues/${URL##*/}/assignees" -f "assignees[]=${ASSIGNEE}" --jq '.assignees[].login' || true)
+if ! printf '%s\n' "${ASSIGNED}" | grep -qixF -- "${ASSIGNEE}"; then
+	echo "::error::Issue の担当者に ${ASSIGNEE} を付けられませんでした。Issue は立っています: ${URL}"
+	exit 1
+fi
+echo "担当者を ${ASSIGNEE} にしました。"

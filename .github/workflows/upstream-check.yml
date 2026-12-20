@@ -1,6 +1,6 @@
 name: Upstream check
 
-# 上流 MW WP Form に新しい版が出ていないかを週 1 回確かめ、出ていれば Issue を立てる。
+# 上流 MW WP Form に新しい版が出ていないかを毎日確かめ、出ていれば Issue を立てる。
 # 上流はタグを打つだけで GitHub Release を作らないので、Watch → Releases では通知が来ない。
 # 判定は .github/scripts/upstream-check.sh(手元でも DRY_RUN=1 で試せる)。
 #
@@ -13,8 +13,8 @@ name: Upstream check
 
 on:
   schedule:
-    # 毎週月曜 09:17(日本時間)。毎時 0 分は混むので避ける
-    - cron: "17 0 * * 1"
+    # 毎日 09:17(日本時間)。毎時 0 分は混むので避ける。数時間遅れて動くことがある
+    - cron: "17 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -43,4 +43,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ github.repository_owner }}
         run: .github/scripts/upstream-check.sh
