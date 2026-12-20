@@ -211,7 +211,7 @@ class Unomoon_Form_Functions {
 				// 代わりにここで attachment_id を保存
 				update_post_meta( $saved_mail_id, $key, $attach_id );
 				// $key が 添付ファイルのキーであるとわかるように隠し設定を保存
-				$save_attached_key[] = $key;
+				$save_attached_key[] = (string) $key;
 			}
 		}
 		if ( $save_attached_key ) {
@@ -601,18 +601,23 @@ class Unomoon_Form_Functions {
 
 	/**
 	 * Replace square brackets with character references so that they are displayed as text.
-	 * do_shortcode() turns &#91; and &#93; back into brackets, so they are also replaced.
-	 * Since WordPress 7.2, wp_kses() outputs these forms instead of the zero-padded ones.
+	 *
+	 * &#x5B; and &#x5D; are used because do_shortcode() and wp_kses() keep them as they are
+	 * in all supported versions of WordPress. do_shortcode() turns &#91; and &#93; back into brackets,
+	 * and wp_kses() changes zero-padded ones into them, so all decimal forms are replaced too.
 	 *
 	 * @param string $string String.
 	 * @return string
 	 */
 	public static function escape_brackets( $string ) {
-		return str_replace(
-			array( '[', ']', '&#91;', '&#93;' ),
-			array( '&#091;', '&#093;', '&#091;', '&#093;' ),
-			$string
+		$escaped = preg_replace(
+			array( '/\[|&#0*+91;/', '/\]|&#0*+93;/' ),
+			array( '&#x5B;', '&#x5D;' ),
+			(string) $string
 		);
+
+		// Never display a string that is not escaped, even when the regular expression fails.
+		return is_string( $escaped ) ? $escaped : '';
 	}
 
 	/**

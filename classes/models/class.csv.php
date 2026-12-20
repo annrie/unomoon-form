@@ -168,8 +168,9 @@ class Unomoon_Form_CSV {
 
 		ksort( $_columns );
 		$_columns = apply_filters( 'unomoonform_inquiry_data_columns-' . $this->post_type, $_columns );
-		$columns  = array_merge( $columns, $_columns );
-		$columns  = array_merge( $columns, array( 'memo' => __( 'Memo', 'unomoon-form' ) ) );
+		// array_replace() keeps keys of digits, which array_merge() renumbers.
+		$columns  = array_replace( $columns, $_columns );
+		$columns  = array_replace( $columns, array( 'memo' => __( 'Memo', 'unomoon-form' ) ) );
 		$columns  = apply_filters( 'unomoonform_csv_columns-' . $this->post_type, $columns );
 		return $columns;
 	}

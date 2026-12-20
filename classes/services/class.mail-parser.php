@@ -160,7 +160,8 @@ class Unomoon_Form_Mail_Parser {
 			$data[ $name ] = ( is_null( $value ) ) ? '' : $value;
 		}
 
-		$data = array_merge(
+		// array_replace() keeps keys of digits, which array_merge() renumbers.
+		$data = array_replace(
 			array(
 				'admin_mail_to' => $this->Mail->to, // admin_mail_to = The property of Unomoon_Form_Contact_Data_Setting
 			),

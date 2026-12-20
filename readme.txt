@@ -4,7 +4,7 @@ Tags: contact form, form, confirm, mail, shortcode
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 5.2.0.3
+Stable tag: 5.2.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -136,6 +136,22 @@ Please use GitHub Issues: https://github.com/annrie/unomoon-form/issues
 
 Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is the first fork release that has caught up with upstream 5.1.6; a fix of our own on top of it would be 5.1.6.2, and catching up with upstream 5.1.7 would be 5.1.7.1. Releases before this plugin was submitted to the directory were published on GitHub only, and used a `-uno.N` suffix (5.1.6-uno.1). The suffix was dropped because stable tags here may contain only numbers and periods.
 
+= 5.2.1.1 =
+* Security: the `[unomoonform_file]` and `[unomoonform_image]` form tags now work only when they are written as they are in the saved form content. A tag broken up with an HTML tag could pass the check on saving and become an upload field when the form was displayed. Ported from upstream 5.2.1.
+* Behavior change: for the same reason, upload fields added by filters such as `unomoonform_post_content_raw_<form key>`, or by other shortcodes, are no longer displayed and their files are not accepted. If such a field has the "No empty( with checkbox )" validation rule, remove the rule too, or the form can not be submitted. With `WP_DEBUG` enabled, a notice reports the fields that were not displayed.
+* Behavior change: forms that are not published (drafts, private forms and so on) no longer accept submissions. They were never displayed, but data posted directly to them was accepted.
+* Security: when the form content can not be checked for these two tags, for example because of an extremely long attribute, the changes to the content are not saved and a notice is displayed. They used to be saved without the check.
+* Square brackets are now escaped in a form that stays as it is even when another plugin sanitizes the page again.
+* Fixed fields whose name consists only of digits. Files of upload fields were not saved, and the values were missing from the inquiry data screens and the CSV.
+* Fixed upload fields whose name contains a character such as `&`. The file name was not displayed on the confirmation screen.
+* セキュリティ: `[unomoonform_file]` と `[unomoonform_image]` は、保存されているフォームの本文にそのまま書かれているものだけが動くようにしました。途中に HTML のタグを挟んで書くと、保存時の検査を通り抜け、表示するときにアップロード欄になることがありました。上流 5.2.1 の修正の移植です。
+* 動作の変更: 同じ理由で、`unomoonform_post_content_raw_<フォームキー>` などのフィルターや、ほかのショートコードで足したアップロード欄は表示されなくなり、ファイルも受け付けません。その欄に「必須項目（チェックボックス）」のバリデーションルールを設定している場合は、ルールも外してください。残したままだとフォームを送信できません。`WP_DEBUG` を有効にすると、表示しなかった欄を知らせます。
+* 動作の変更: 公開していないフォーム（下書きや非公開など）は、送信を受け付けなくなりました。画面には以前から表示されませんが、直接送られたデータは受け付けていました。
+* セキュリティ: 極端に長い属性があるなどの理由で、この 2 つのタグを検査できないときは、本文の変更を保存せず、管理画面でお知らせします。以前は検査しないまま保存していました。
+* 角かっこを、ほかのプラグインがページをもう一度サニタイズしても変わらない形でエスケープするようにしました。
+* 名前が数字だけの項目の不具合を直しました。アップロード欄のファイルが保存されず、入力した値も問い合わせデータの画面と CSV に出ていませんでした。
+* 名前に `&` などを含むアップロード欄で、確認画面にファイル名が出ない不具合を直しました。
+
 = 5.2.0.3 =
 * Fixed radio buttons, checkboxes and select boxes whose choices contain `&`. The choice was blank on the confirmation screen, and it was no longer selected after going back. Choices filled from a custom field had the same problem with characters such as `<` and `[`.
 * Fixed choices written as "key:value": when a choice filled from a custom field contained `"`, the key was sent by e-mail instead of the value.
@@ -228,6 +244,9 @@ Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is 
 * Migrated identifiers, post types, shortcode prefixes, hooks, assets and admin labels to the `uno-wp-form` / `unoform_*` namespace (renamed again to `unomoon-form` / `unomoonform_*` in 5.1.6.2).
 
 == Upgrade Notice ==
+
+= 5.2.1.1 =
+Upload fields added by filters or other shortcodes stop working. Unpublished forms no longer accept submissions. フィルターなどで足したアップロード欄は使えません。非公開のフォームは送信を受け付けません。
 
 = 5.2.0.3 =
 Fixes choices with `&` that were blank on the confirmation screen. Uninstalling now also deletes inquiry data of already deleted forms. `&` を含む選択肢が確認画面で空になる不具合を直しました。アンインストールすると、削除済みのフォームの問い合わせデータも消えます。
