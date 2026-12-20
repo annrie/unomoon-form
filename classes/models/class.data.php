@@ -644,6 +644,7 @@ class Unomoon_Form_Data {
 		}
 
 		foreach ( $uploaded_files as $key => $upload_file ) {
+			$key = (string) $key; // A name of digits is an integer as an array key.
 			$this->set( $key, basename( $upload_file ) );
 
 			if ( is_array( $upload_file_keys ) && ! in_array( $key, $upload_file_keys, true ) ) {

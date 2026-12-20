@@ -39,7 +39,8 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 	 * Constructor.
 	 */
 	public function __construct() {
-		add_filter( 'wp_insert_post_data', array( $this, '_wp_insert_post_data' ), 10, 2 );
+		// Runs last, so that it also works when another filter changes the post type or the content.
+		add_filter( 'wp_insert_post_data', array( $this, '_wp_insert_post_data' ), PHP_INT_MAX, 2 );
 		add_action( 'admin_notices', array( $this, '_notice' ) );
 	}
 
@@ -55,17 +56,28 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 			return $data;
 		}
 
-		$post_id       = ! empty( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
-		$saved_content = '';
+		$post_id         = ! empty( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
+		$title           = wp_unslash( $data['post_title'] ?? '' );
+		$current_content = '';
+		$saved_content   = '';
 		if ( $post_id && Unomoon_Form_Config::NAME === get_post_type( $post_id ) ) {
-			$saved_content = (string) get_post_meta( $post_id, self::BASE_CONTENT_KEY, true );
+			$current_content = (string) get_post_field( 'post_content', $post_id, 'raw' );
+			$saved_content   = (string) get_post_meta( $post_id, self::BASE_CONTENT_KEY, true );
 			if ( '' === $saved_content ) {
-				$saved_content = (string) get_post_field( 'post_content', $post_id, 'raw' );
+				$saved_content = $current_content;
 			}
 		}
 
-		$removed = array();
-		$content = self::filter_content( wp_unslash( $data['post_content'] ), $saved_content, $removed );
+		$removed    = array();
+		$is_checked = true;
+		$content    = self::filter_content( wp_unslash( $data['post_content'] ), $saved_content, $removed, $is_checked );
+
+		// A content that could not be checked is never saved. The form stays as it is now, including its last autosave.
+		if ( ! $is_checked ) {
+			$data['post_content'] = wp_slash( $current_content );
+			$this->_set_notice( $post_id, $title, array(), false );
+			return $data;
+		}
 
 		// An autosave overwrites a draft itself, and the saved form decides which shortcodes are kept.
 		// Remember the form before the autosave, so that a shortcode being edited can still be put back.
@@ -80,7 +92,7 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 		if ( $removed ) {
 			$data['post_content'] = wp_slash( $content );
 		}
-		$this->_set_notice( $post_id, wp_unslash( $data['post_title'] ?? '' ), $removed );
+		$this->_set_notice( $post_id, $title, $removed );
 
 		return $data;
 	}
@@ -89,15 +101,24 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 	 * Return the content without restricted shortcodes that do not exist in the saved content.
 	 * Only the shortcodes themselves are removed. Any text between them is kept.
 	 *
+	 * When the regular expression fails, the saved content is returned as it is,
+	 * so that a content that is not checked is never used.
+	 *
 	 * @param string $content       New content.
 	 * @param string $saved_content Saved content.
 	 * @param array  $removed       Removed shortcodes.
+	 * @param bool   $is_checked    False when the content could not be checked.
 	 * @return string
 	 */
-	public static function filter_content( $content, $saved_content, &$removed = array() ) {
-		$removed  = array();
-		$saved    = self::_get_signatures( $saved_content );
-		$filtered = $content;
+	public static function filter_content( $content, $saved_content, &$removed = array(), &$is_checked = true ) {
+		$removed    = array();
+		$is_checked = true;
+		$filtered   = $content;
+		$saved      = self::_get_signatures( $saved_content );
+		if ( null === $saved ) {
+			$is_checked = false;
+			return $saved_content;
+		}
 
 		// Check the result again until nothing is removed.
 		do {
@@ -136,10 +157,10 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 				$filtered
 			);
 
-			// Never lose the form content when the regular expression fails.
 			if ( null === $filtered ) {
-				$removed = array();
-				return $content;
+				$removed    = array();
+				$is_checked = false;
+				return $saved_content;
 			}
 		} while ( count( $removed ) > $count );
 
@@ -154,8 +175,14 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 	 * @return bool
 	 */
 	protected static function _has_lost_shortcodes( $content, $saved_content ) {
-		$counts = array_count_values( self::_get_signatures( $content ) );
-		foreach ( array_count_values( self::_get_signatures( $saved_content ) ) as $signature => $count ) {
+		$signatures       = self::_get_signatures( $content );
+		$saved_signatures = self::_get_signatures( $saved_content );
+		if ( null === $signatures || null === $saved_signatures ) {
+			return true;
+		}
+
+		$counts = array_count_values( $signatures );
+		foreach ( array_count_values( $saved_signatures ) as $signature => $count ) {
 			if ( ( $counts[ $signature ] ?? 0 ) < $count ) {
 				return true;
 			}
@@ -166,31 +193,99 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 	/**
 	 * Return the names of the upload fields that the content displays.
 	 * do_shortcode() itself finds the shortcodes, so that the result is always the same as the displayed form.
+	 * The names are decoded, so they are the same as the keys of $_FILES.
 	 *
 	 * @param string $content Form content.
 	 * @return string[]
 	 */
-	public static function get_field_names( $content ) {
+	public static function get_displayed_field_names( $content ) {
 		global $shortcode_tags;
 
 		$names    = array();
 		$callback = function ( $atts ) use ( &$names ) {
 			if ( is_array( $atts ) && isset( $atts['name'] ) && '' !== $atts['name'] ) {
-				$names[] = $atts['name'];
+				$names[] = self::decode_name( $atts['name'] );
 			}
 			return '';
 		};
+
+		// The form is sanitized before its shortcodes are processed.
+		// e.g. [unomoonform_<x>file] becomes [unomoonform_file] when it is displayed.
+		$content = wp_kses_post( $content );
 
 		// Only the upload fields are processed, in the same way as WP_Embed::run_shortcode() does.
 		$original_shortcode_tags = $shortcode_tags;
 		try {
 			$shortcode_tags = array_fill_keys( self::SHORTCODES, $callback ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored below.
-			do_shortcode( $content );
+			do_shortcode( $content, true ); // Upload fields are never displayed in HTML attributes.
 		} finally {
 			$shortcode_tags = $original_shortcode_tags; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restores the original value.
 		}
 
 		return array_values( array_unique( $names ) );
+	}
+
+	/**
+	 * Return the names of the upload fields that are written in the saved form content.
+	 *
+	 * The displayed form can have other upload fields, because the content is sanitized and filtered.
+	 * Those have not been checked by filter_content(), so they must not work.
+	 *
+	 * @param int|string $form_id Form ID.
+	 * @return array<string,string[]> Decoded names for each shortcode name. No name when the content can not be checked.
+	 */
+	public static function get_saved_field_names( $form_id ) {
+		$names = array_fill_keys( self::SHORTCODES, array() );
+		if ( ! $form_id || Unomoon_Form_Config::NAME !== get_post_type( $form_id ) ) {
+			return $names;
+		}
+
+		$matches = self::_find_shortcodes( (string) get_post_field( 'post_content', $form_id, 'raw' ) );
+		foreach ( (array) $matches as $match ) {
+			$atts = shortcode_parse_atts( $match[3] );
+			if ( is_array( $atts ) && isset( $atts['name'] ) && '' !== $atts['name'] ) {
+				$names[ $match[2] ][] = self::decode_name( $atts['name'] );
+			}
+		}
+		return $names;
+	}
+
+	/**
+	 * Whether the upload field is written in the saved form content.
+	 *
+	 * @param int|string  $form_id        Form ID.
+	 * @param string      $name           Field name as it is in the attribute of the shortcode.
+	 * @param string|null $shortcode_name Shortcode name. Any restricted shortcode when null.
+	 * @return bool
+	 */
+	public static function is_saved_field( $form_id, $name, $shortcode_name = null ) {
+		$names = self::get_saved_field_names( $form_id );
+		$names = null === $shortcode_name ? array_merge( ...array_values( $names ) ) : ( $names[ $shortcode_name ] ?? array() );
+		return in_array( self::decode_name( $name ), $names, true );
+	}
+
+	/**
+	 * Return the names of the upload fields whose files are accepted.
+	 * They are the fields that are both displayed and written in the saved form content.
+	 *
+	 * @param int|string $form_id Form ID.
+	 * @param string     $content Form content to display.
+	 * @return string[]
+	 */
+	public static function get_accepted_field_names( $form_id, $content ) {
+		$saved_names = array_merge( ...array_values( self::get_saved_field_names( $form_id ) ) );
+		return array_values( array_intersect( self::get_displayed_field_names( $content ), $saved_names ) );
+	}
+
+	/**
+	 * Decode character references in a field name, in the same way as browsers do before sending it.
+	 * A name must be decoded only once: name="a&amp;amp;b" is the field a&amp;b, not a&b.
+	 *
+	 * @param mixed $name Field name as it is in the attribute of the shortcode.
+	 * @return string
+	 */
+	public static function decode_name( $name ) {
+		return html_entity_decode( (string) $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
 	/**
@@ -207,21 +302,36 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 	}
 
 	/**
+	 * Find the opening tags of the restricted shortcodes in the content. Escaped ones are not returned.
+	 *
+	 * @param string $content Form content.
+	 * @return array[]|null Matches of the regular expression. Null when it fails, which does not mean that there are none.
+	 */
+	protected static function _find_shortcodes( $content ) {
+		if ( false === preg_match_all( self::_get_regex(), $content, $matches, PREG_SET_ORDER ) ) {
+			return null;
+		}
+
+		$has_closing = self::_has_closing( $content );
+		return array_values(
+			array_filter(
+				$matches,
+				function ( $match ) use ( $has_closing ) {
+					return empty( $match[5] ) && ! self::_is_escaped( $match, $has_closing );
+				}
+			)
+		);
+	}
+
+	/**
 	 * Return the signatures of the restricted shortcodes in the content.
 	 *
 	 * @param string $content Form content.
-	 * @return string[]
+	 * @return string[]|null Null when the content can not be checked.
 	 */
 	protected static function _get_signatures( $content ) {
-		$signatures  = array();
-		$has_closing = self::_has_closing( $content );
-		preg_match_all( self::_get_regex(), $content, $matches, PREG_SET_ORDER );
-		foreach ( $matches as $match ) {
-			if ( empty( $match[5] ) && ! self::_is_escaped( $match, $has_closing ) ) {
-				$signatures[] = self::_get_signature( $match );
-			}
-		}
-		return $signatures;
+		$matches = self::_find_shortcodes( $content );
+		return null === $matches ? null : array_map( array( __CLASS__, '_get_signature' ), $matches );
 	}
 
 	/**
@@ -269,22 +379,24 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 	}
 
 	/**
-	 * Set the removed shortcodes of the form to the notice. The previous ones of the same form are replaced.
+	 * Set the result of saving the form to the notice. The previous one of the same form is replaced.
 	 * When there is no current user (e.g. WP-CLI), it is displayed to the next user who manages forms.
 	 *
-	 * @param int      $post_id Form ID. 0 when the form is being created.
-	 * @param string   $title   Form title.
-	 * @param string[] $removed Removed shortcodes.
+	 * @param int      $post_id    Form ID. 0 when the form is being created.
+	 * @param string   $title      Form title.
+	 * @param string[] $removed    Removed shortcodes.
+	 * @param bool     $is_checked False when the content could not be checked, so it was not saved.
 	 */
-	protected function _set_notice( $post_id, $title, $removed ) {
+	protected function _set_notice( $post_id, $title, $removed, $is_checked = true ) {
 		$user_id = get_current_user_id();
 		$notices = get_transient( self::NOTICE_KEY . $user_id );
 		$notices = is_array( $notices ) ? $notices : array();
 
-		if ( $removed ) {
+		if ( $removed || ! $is_checked ) {
 			$notices[ $post_id ? $post_id : 'new-' . count( $notices ) ] = array(
 				'title'      => $title,
 				'shortcodes' => $removed,
+				'unchecked'  => ! $is_checked,
 			);
 		} elseif ( isset( $notices[ $post_id ] ) ) {
 			unset( $notices[ $post_id ] );
@@ -296,7 +408,7 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 	}
 
 	/**
-	 * Display the removed shortcodes.
+	 * Display the forms whose content was not saved, and the removed shortcodes.
 	 */
 	public function _notice() {
 		if ( ! current_user_can( Unomoon_Form_Config::CAPABILITY ) ) {
@@ -312,9 +424,53 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 			}
 		}
 
-		if ( ! $notices ) {
-			return;
+		$unchecked = array();
+		$removed   = array();
+		foreach ( $notices as $notice ) {
+			$notice['title'] = '' !== $notice['title'] ? $notice['title'] : __( '(no title)', 'unomoon-form' );
+			if ( ! empty( $notice['unchecked'] ) ) {
+				$unchecked[] = $notice;
+			} else {
+				$removed[] = $notice;
+			}
 		}
+
+		if ( $unchecked ) {
+			$this->_display_unchecked_notice( $unchecked );
+		}
+		if ( $removed ) {
+			$this->_display_removed_notice( $removed );
+		}
+	}
+
+	/**
+	 * Display the forms whose content was not saved because it could not be checked.
+	 *
+	 * @param array[] $notices Notices.
+	 */
+	protected function _display_unchecked_notice( $notices ) {
+		?>
+		<div class="notice notice-error">
+			<p>
+				<strong><?php esc_html_e( 'Unomoon Form: The form content was not saved', 'unomoon-form' ); ?></strong><br>
+				<?php esc_html_e( 'The content of the following forms could not be checked for the [unomoonform_file] and [unomoonform_image] form tags, so the changes to it were not saved. The title and the settings were saved.', 'unomoon-form' ); ?>
+			</p>
+			<ul>
+				<?php foreach ( $notices as $notice ) : ?>
+					<li><?php echo esc_html( $notice['title'] ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+			<p><?php esc_html_e( 'Please check that these form tags do not have very long attributes, and save the form again. If this message is still displayed, the content that is already saved can not be checked. In that case, please create a new form.', 'unomoon-form' ); ?></p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Display the removed shortcodes.
+	 *
+	 * @param array[] $notices Notices.
+	 */
+	protected function _display_removed_notice( $notices ) {
 		?>
 		<div class="notice notice-error">
 			<p>
@@ -324,7 +480,7 @@ class Unomoon_Form_Upload_Field_Restriction_Controller {
 			<ul>
 				<?php foreach ( $notices as $notice ) : ?>
 					<?php foreach ( $notice['shortcodes'] as $shortcode ) : ?>
-						<li><?php echo esc_html( '' !== $notice['title'] ? $notice['title'] : __( '(no title)', 'unomoon-form' ) ); ?>: <code><?php echo esc_html( $shortcode ); ?></code></li>
+						<li><?php echo esc_html( $notice['title'] ); ?>: <code><?php echo esc_html( $shortcode ); ?></code></li>
 					<?php endforeach; ?>
 				<?php endforeach; ?>
 			</ul>

@@ -126,11 +126,12 @@ class Unomoon_Form_Main_Controller {
 		 */
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- The form is protected by its own CSRF token (Unomoon_Form_Csrf::validate() below).
 		if ( ! empty( $_POST ) && ! empty( $_POST[ Unomoon_Form_Config::NAME . '-form-id' ] ) ) {
-			$form_id = absint( wp_unslash( $_POST[ Unomoon_Form_Config::NAME . '-form-id' ] ) );
-			if ( Unomoon_Form_Config::NAME !== get_post_type( $form_id ) ) {
+			$form_id = wp_unslash( $_POST[ Unomoon_Form_Config::NAME . '-form-id' ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only digits are accepted by _is_published_form().
+			if ( ! $this->_is_published_form( $form_id ) ) {
 				wp_safe_redirect( home_url() );
 				exit;
 			}
+			$form_id = absint( $form_id );
 
 			$form_key = Unomoon_Form_Functions::get_form_key_from_form_id( $form_id );
 
@@ -198,6 +199,21 @@ class Unomoon_Form_Main_Controller {
 			$this->_unomoonform_enqueue_scripts();
 
 		}
+	}
+
+	/**
+	 * Whether the posted form ID is a published form.
+	 * Only published forms are displayed by [unomoonform_formkey], so the others do not accept posted data.
+	 *
+	 * @param mixed $form_id Posted form ID.
+	 * @return bool
+	 */
+	protected function _is_published_form( $form_id ) {
+		if ( ! is_scalar( $form_id ) || ! preg_match( '/\A\d+\z/', (string) $form_id ) ) {
+			return false;
+		}
+
+		return Unomoon_Form_Config::NAME === get_post_type( $form_id ) && 'publish' === get_post_status( $form_id );
 	}
 
 	/**
@@ -377,21 +393,17 @@ class Unomoon_Form_Main_Controller {
 		$form_id = Unomoon_Form_Functions::get_form_id_from_form_key( $this->Data->get_form_key() );
 		$post    = get_post( $form_id );
 		setup_postdata( $post );
-		// get_the_content() may change the content. Only the upload fields in the saved content are accepted.
-		$content = Unomoon_Form_Upload_Field_Restriction_Controller::filter_content(
-			get_the_content(),
-			(string) get_post_field( 'post_content', $form_id, 'raw' )
-		);
-		$content = apply_filters( 'unomoonform_post_content_raw_' . $this->Data->get_form_key(), $content, $this->Data );
+		$content = apply_filters( 'unomoonform_post_content_raw_' . $this->Data->get_form_key(), get_the_content(), $this->Data );
 		// $content = $this->_wpautop( $content );
 		$content = apply_filters( 'unomoonform_post_content_' . $this->Data->get_form_key(), $content, $this->Data );
 		wp_reset_postdata();
 
 		// ファイルアップロード可能な name を制限する
-		$permitted_file_keys = Unomoon_Form_Upload_Field_Restriction_Controller::get_field_names( $content );
+		// 画面に表示される添付欄のうち、保存されているフォームの本文に書かれているものだけを受け付ける
+		$permitted_file_keys = Unomoon_Form_Upload_Field_Restriction_Controller::get_accepted_field_names( $form_id, $content );
 
 		foreach ( $upload_files as $key => $file ) {
-			if ( $this->Validation->is_valid_field( $key ) && in_array( $key, $permitted_file_keys, true ) ) {
+			if ( $this->Validation->is_valid_field( $key ) && in_array( (string) $key, $permitted_file_keys, true ) ) {
 				$files[ $key ] = $file;
 			} elseif ( isset( $files[ $key ] ) ) {
 				unset( $files[ $key ] );

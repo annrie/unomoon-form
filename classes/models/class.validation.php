@@ -213,6 +213,8 @@ class Unomoon_Form_Validation {
 	 * @param array  $rules Rules.
 	 */
 	protected function _is_valid( $key, array $rules ) {
+		$key = (string) $key; // A name of digits is an integer as an array key.
+
 		$Validation_Rules = Unomoon_Form_Validation_Rules::instantiation( $this->form_key );
 		$validation_rules = $Validation_Rules->get_validation_rules();
 

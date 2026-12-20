@@ -55,6 +55,10 @@ class Unomoon_Form_Field_File extends Unomoon_Form_Abstract_Form_Field {
 	 * @return string
 	 */
 	protected function input_page() {
+		if ( ! $this->_is_saved_upload_field() ) {
+			return '';
+		}
+
 		$_ret  = $this->Form->file(
 			$this->atts['name'],
 			array(
@@ -62,30 +66,20 @@ class Unomoon_Form_Field_File extends Unomoon_Form_Abstract_Form_Field {
 				'class' => $this->atts['class'],
 			)
 		);
-		$value = $this->Data->get_raw( $this->atts['name'] );
-
-		$upload_file_keys = $this->Data->get_post_value_by_key( Unomoon_Form_Config::UPLOAD_FILE_KEYS );
-		if (
-			! empty( $value )
-			&& is_array( $upload_file_keys )
-			&& in_array( $this->atts['name'], $upload_file_keys, true )
-		) {
-			$form_id  = Unomoon_Form_Functions::get_form_id_from_form_key( $this->Data->get_form_key() );
-			$filepath = Unomoon_Form_Directory::generate_user_filepath( $form_id, $this->atts['name'], $value );
-			if ( file_exists( $filepath ) ) {
-				$_ret .= sprintf(
-					'<div class="%s_file">
-						%s
-						%s
-					</div>',
-					esc_attr( Unomoon_Form_Config::NAME ),
-					esc_html( $value ),
-					$this->Form->hidden( $this->atts['name'], $value )
-				);
-			}
+		$value = $this->_get_uploaded_file_name( true );
+		if ( '' !== $value ) {
+			$_ret .= sprintf(
+				'<div class="%s_file">
+					%s
+					%s
+				</div>',
+				esc_attr( Unomoon_Form_Config::NAME ),
+				esc_html( $value ),
+				$this->Form->hidden( $this->atts['name'], $value )
+			);
 		}
 		if ( 'false' !== $this->atts['show_error'] ) {
-			$_ret .= $this->get_error( $this->atts['name'] );
+			$_ret .= $this->get_error( $this->_get_upload_field_key() );
 		}
 		return $_ret;
 	}
@@ -96,22 +90,24 @@ class Unomoon_Form_Field_File extends Unomoon_Form_Abstract_Form_Field {
 	 * @return string
 	 */
 	protected function confirm_page() {
-		$value = $this->Data->get_raw( $this->atts['name'] );
-		if ( $value ) {
-			$form_id  = Unomoon_Form_Functions::get_form_id_from_form_key( $this->Data->get_form_key() );
-			$filepath = Unomoon_Form_Directory::generate_user_filepath( $form_id, $this->atts['name'], $value );
-			if ( file_exists( $filepath ) ) {
-				return sprintf(
-					'<div class="%s_file">
-						%s
-						%s
-					</div>',
-					esc_attr( Unomoon_Form_Config::NAME ),
-					esc_html( $value ),
-					$this->Form->hidden( $this->atts['name'], $value )
-				);
-			}
+		if ( ! $this->_is_saved_upload_field() ) {
+			return '';
 		}
+
+		$value = $this->_get_uploaded_file_name();
+		if ( '' === $value ) {
+			return '';
+		}
+
+		return sprintf(
+			'<div class="%s_file">
+				%s
+				%s
+			</div>',
+			esc_attr( Unomoon_Form_Config::NAME ),
+			esc_html( $value ),
+			$this->Form->hidden( $this->atts['name'], $value )
+		);
 	}
 
 	/**

@@ -264,7 +264,7 @@ class Unomoon_Form_Contact_Data_Setting {
 	 */
 	public function is_upload_file_key( $meta_key ) {
 		$upload_file_keys = $this->_get_upload_file_keys();
-		return ( is_array( $upload_file_keys ) && in_array( $meta_key, $upload_file_keys, true ) );
+		return ( is_array( $upload_file_keys ) && in_array( (string) $meta_key, $upload_file_keys, true ) );
 	}
 
 	/**
@@ -276,7 +276,7 @@ class Unomoon_Form_Contact_Data_Setting {
 	public function get_index_of_key_in_upload_file_keys( $meta_key ) {
 		$upload_file_keys = $this->_get_upload_file_keys();
 		if ( is_array( $upload_file_keys ) ) {
-			return array_search( $meta_key, $upload_file_keys, true );
+			return array_search( (string) $meta_key, $upload_file_keys, true );
 		}
 		return false;
 	}
