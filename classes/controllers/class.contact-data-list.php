@@ -208,7 +208,8 @@ class Unomoon_Form_Contact_Data_List_Controller extends Unomoon_Form_Controller 
 			$safe_columns[ $id ]      = $label;
 		}
 
-		$columns = array_merge( $columns, $safe_columns );
+		// array_replace() keeps keys of digits, which array_merge() renumbers.
+		$columns = array_replace( $columns, $safe_columns );
 		return $columns;
 	}
 

@@ -155,6 +155,78 @@ abstract class Unomoon_Form_Abstract_Form_Field {
 	}
 
 	/**
+	 * Whether this upload field ([unomoonform_file] or [unomoonform_image]) is written in the saved form content.
+	 * Since 5.2, upload fields can not be added, so the others are not displayed.
+	 *
+	 * @return bool
+	 */
+	protected function _is_saved_upload_field() {
+		$name     = $this->atts['name'] ?? '';
+		$is_saved = Unomoon_Form_Upload_Field_Restriction_Controller::is_saved_field(
+			Unomoon_Form_Functions::get_form_id_from_form_key( $this->form_key ),
+			$name,
+			$this->shortcode_name
+		);
+
+		// Nothing is displayed for visitors, so tell developers why the field has disappeared.
+		if ( ! $is_saved ) {
+			_doing_it_wrong(
+				__METHOD__,
+				esc_html(
+					sprintf(
+						'The upload field [%1$s name="%2$s"] was not displayed because it is not written in the saved content of the form %3$s. If the form has the "required" validation rule for this field, remove it too, or the form can not be submitted.',
+						$this->shortcode_name,
+						$name,
+						$this->form_key
+					)
+				),
+				'5.2.1.1'
+			);
+		}
+
+		return $is_saved;
+	}
+
+	/**
+	 * Return the key of the posted data and files of this upload field.
+	 *
+	 * wp_kses_post() changes name="a&b" in the saved content into name="a&amp;b" in $this->atts.
+	 * Browsers decode it and send a&b, so the posted data is looked up by the decoded name.
+	 *
+	 * @return string
+	 */
+	protected function _get_upload_field_key() {
+		return Unomoon_Form_Upload_Field_Restriction_Controller::decode_name( $this->atts['name'] ?? '' );
+	}
+
+	/**
+	 * Return the name of the file that is uploaded for this upload field and kept in the temporary directory.
+	 *
+	 * @param bool $only_uploaded True to return only the file that is in the list of the uploaded files.
+	 * @return string Empty when there is no file.
+	 * @throws \RuntimeException When the name or the value can not be a path in the temporary directory.
+	 */
+	protected function _get_uploaded_file_name( $only_uploaded = false ) {
+		$key   = $this->_get_upload_field_key();
+		$value = $this->Data->get_raw( $key );
+		if ( empty( $value ) || ! is_string( $value ) ) {
+			return '';
+		}
+
+		if ( $only_uploaded ) {
+			$upload_file_keys = $this->Data->get_post_value_by_key( Unomoon_Form_Config::UPLOAD_FILE_KEYS );
+			if ( ! is_array( $upload_file_keys ) || ! in_array( $key, array_map( 'strval', $upload_file_keys ), true ) ) {
+				return '';
+			}
+		}
+
+		$form_id  = Unomoon_Form_Functions::get_form_id_from_form_key( $this->Data->get_form_key() );
+		$filepath = Unomoon_Form_Directory::generate_user_filepath( $form_id, $key, $value );
+
+		return $filepath && file_exists( $filepath ) ? $value : '';
+	}
+
+	/**
 	 * Return HTML of error message.
 	 *
 	 * @param  string $name Field name.

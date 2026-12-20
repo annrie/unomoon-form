@@ -62,6 +62,11 @@ class Unomoon_Form_Directory {
 	 * @throws \RuntimeException When directory name is not token value.
 	 */
 	public static function generate_user_file_dirpath( $form_id, $name ) {
+		// A name of digits (e.g. name="123") is an integer when it is a key of an array like $_FILES.
+		if ( is_int( $name ) ) {
+			$name = (string) $name;
+		}
+
 		if ( ! static::_is_valid_path_segment( $name ) ) {
 			throw new \RuntimeException( '[Unomoon Form] Invalid file reference requested.' );
 		}
