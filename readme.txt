@@ -246,7 +246,7 @@ Version numbers are `<upstream version>.<fork release>`. For example 5.1.6.1 is 
 == Upgrade Notice ==
 
 = 5.2.1.1 =
-Upload fields now work only when written directly in the saved form; those added by filters or other shortcodes stop working. Unpublished forms no longer accept submissions. アップロード欄は、保存したフォームに直接書いたものだけが動きます。フィルターなどで足したものは使えません。非公開のフォームは送信を受け付けません。
+Upload fields added by filters or other shortcodes stop working. Unpublished forms no longer accept submissions. フィルターなどで足したアップロード欄は使えません。非公開のフォームは送信を受け付けません。
 
 = 5.2.0.3 =
 Fixes choices with `&` that were blank on the confirmation screen. Uninstalling now also deletes inquiry data of already deleted forms. `&` を含む選択肢が確認画面で空になる不具合を直しました。アンインストールすると、削除済みのフォームの問い合わせデータも消えます。
