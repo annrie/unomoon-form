@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$_columns[ $key ] = $key;
 	}
 	$_columns = apply_filters( 'unomoonform_inquiry_data_columns-' . $post_type, $_columns );
-	$columns  = array_merge( $columns, $_columns );
+	$columns  = array_replace( $columns, $_columns ); // Keeps keys of digits, which array_merge() renumbers.
 	?>
 
 	<?php foreach ( $columns as $key => $label ) : ?>

@@ -161,11 +161,30 @@ abstract class Unomoon_Form_Abstract_Form_Field {
 	 * @return bool
 	 */
 	protected function _is_saved_upload_field() {
-		return Unomoon_Form_Upload_Field_Restriction_Controller::is_saved_field(
+		$name     = $this->atts['name'] ?? '';
+		$is_saved = Unomoon_Form_Upload_Field_Restriction_Controller::is_saved_field(
 			Unomoon_Form_Functions::get_form_id_from_form_key( $this->form_key ),
-			$this->atts['name'] ?? '',
+			$name,
 			$this->shortcode_name
 		);
+
+		// Nothing is displayed for visitors, so tell developers why the field has disappeared.
+		if ( ! $is_saved ) {
+			_doing_it_wrong(
+				__METHOD__,
+				esc_html(
+					sprintf(
+						'The upload field [%1$s name="%2$s"] was not displayed because it is not written in the saved content of the form %3$s. If the form has the "required" validation rule for this field, remove it too, or the form can not be submitted.',
+						$this->shortcode_name,
+						$name,
+						$this->form_key
+					)
+				),
+				'5.2.1.1'
+			);
+		}
+
+		return $is_saved;
 	}
 
 	/**

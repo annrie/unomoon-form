@@ -75,7 +75,8 @@ class Unomoon_Form_Contact_Data_Setting {
 			$permit_values = array();
 		}
 
-		$values = array_merge( $post_meta, $permit_values );
+		// array_replace() keeps keys of digits, which array_merge() renumbers.
+		$values = array_replace( $post_meta, $permit_values );
 		if ( is_array( $values ) ) {
 			$this->sets( $values );
 		}
